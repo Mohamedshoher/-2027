@@ -1,16 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
+  Grid2x2,
   List,
   Map as MapIcon,
   Search,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import { HallDropdown } from './components/HallDropdown';
 import { HallMapViewer } from './components/HallMapViewer';
 import { HallsOverview } from './components/HallsOverview';
 import { PublisherDetailStrip } from './components/PublisherDetailStrip';
 import { PublisherRow } from './components/PublisherRow';
+import { QuickSearchModal } from './components/QuickSearchModal';
 import { SavedListPanel } from './components/SavedListPanel';
 import {
   ALL_COUNTRIES,
@@ -54,6 +57,7 @@ function loadJsonRecord(key: string): Record<string, string> {
 export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('search');
   const [mobilePane, setMobilePane] = useState<MobilePane>('list');
+  const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
 
   // Search & filter state
   const [query, setQuery] = useState('');
@@ -81,7 +85,7 @@ export default function App() {
   const toastTimerRef = useRef<number | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Keyboard shortcut "/" to focus search immediately
+  // Keyboard shortcut "/" opens quick search
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -91,8 +95,7 @@ export default function App() {
         document.activeElement?.tagName !== 'SELECT'
       ) {
         e.preventDefault();
-        setActiveTab('search');
-        window.setTimeout(() => searchInputRef.current?.focus(), 30);
+        setIsQuickSearchOpen(true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -189,7 +192,6 @@ export default function App() {
     return records;
   }, [query, selectedHall, selectedWing, selectedCountry, selectedSpecialty, onlyShared, sortMode]);
 
-  // Display capped slice for smooth scrolling, with instant "load all"
   const [displayLimit, setDisplayLimit] = useState(120);
   useEffect(() => {
     setDisplayLimit(120);
@@ -341,357 +343,372 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8F6F1] text-[#1A1815]">
-      {/* Strict 3-zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 h-14 bg-[#F8F6F1]/95 backdrop-blur-sm border-b border-[#E4DFD5] no-print">
-        <div className="max-w-[1600px] h-full mx-auto px-4 lg:px-6 flex items-center justify-between gap-4 sm:gap-8">
-          {/* Zone 1: Single-element brand wordmark */}
+      {/* Sticky Top Bar with Halls Dropdown right at the top */}
+      <header className="sticky top-0 z-30 h-14 bg-[#F8F6F1]/95 backdrop-blur-md border-b border-[#E4DFD5] no-print">
+        <div className="max-w-[1600px] h-full mx-auto px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2.5 sm:gap-6">
+          {/* Zone 1: Brand wordmark */}
           <button
             type="button"
-            onClick={() => setActiveTab('search')}
-            className="text-xl sm:text-[22px] font-bold tracking-tight text-[#1A1815] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] rounded"
+            onClick={() => {
+              setActiveTab('search');
+              setMobilePane('list');
+            }}
+            className="text-[19px] sm:text-[22px] font-bold tracking-tight text-[#1A1815] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] rounded"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            دليل معرض الكتاب
+            <span className="sm:hidden">دليل المعرض</span>
+            <span className="hidden sm:inline">دليل معرض الكتاب</span>
           </button>
 
-          {/* Zone 2: Clean single-line text navigation links */}
-          <nav className="flex items-center gap-4 sm:gap-6 text-[13.5px] font-medium" aria-label="التنقل الرئيسي">
-            <button
-              type="button"
-              onClick={() => setActiveTab('search')}
-              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'search'
-                  ? 'border-[#1E3A8A] text-[#1E3A8A]'
-                  : 'border-transparent text-[#524C44] hover:text-[#1A1815]'
-              }`}
-            >
-              البحث الشامل
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('halls')}
-              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'halls'
-                  ? 'border-[#1E3A8A] text-[#1E3A8A]'
-                  : 'border-transparent text-[#524C44] hover:text-[#1A1815]'
-              }`}
-            >
-              دليل الصالات
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('saved')}
-              className={`hidden sm:inline-block py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'saved'
-                  ? 'border-[#1E3A8A] text-[#1E3A8A]'
-                  : 'border-transparent text-[#524C44] hover:text-[#1A1815]'
-              }`}
-            >
-              قائمة زيارتي
-            </button>
-          </nav>
+          {/* Zone 2: Top Halls Dropdown (on all viewports) + Desktop Nav Links */}
+          <div className="flex items-center gap-4 lg:gap-6 min-w-0">
+            <HallDropdown
+              value={selectedHall}
+              onChange={(hall) => {
+                handleSelectHallFilter(hall);
+                if (activeTab === 'saved') setActiveTab('search');
+              }}
+              compact
+            />
 
-          {/* Zone 3: One primary action button */}
+            <nav className="hidden md:flex items-center gap-5 text-[13.5px] font-medium" aria-label="التنقل الرئيسي">
+              <button
+                type="button"
+                onClick={() => setActiveTab('search')}
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'search'
+                    ? 'border-[#1E3A8A] text-[#1E3A8A]'
+                    : 'border-transparent text-[#524C44] hover:text-[#1A1815]'
+                }`}
+              >
+                البحث الشامل
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('halls')}
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'halls'
+                    ? 'border-[#1E3A8A] text-[#1E3A8A]'
+                    : 'border-transparent text-[#524C44] hover:text-[#1A1815]'
+                }`}
+              >
+                دليل الصالات
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('saved')}
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === 'saved'
+                    ? 'border-[#1E3A8A] text-[#1E3A8A]'
+                    : 'border-transparent text-[#524C44] hover:text-[#1A1815]'
+                }`}
+              >
+                قائمة زيارتي
+              </button>
+            </nav>
+          </div>
+
+          {/* Zone 3: Saved list action */}
           <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('saved')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12.5px] font-medium text-white bg-[#1E3A8A] hover:bg-[#172F73] rounded-lg whitespace-nowrap shrink-0 transition-colors tabular-nums"
+              aria-label={`قائمتي (${savedIds.size})`}
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 h-9 text-[12.5px] font-medium rounded-xl whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                activeTab === 'saved'
+                  ? 'bg-[#1A1815] text-white'
+                  : 'bg-[#1E3A8A] text-white hover:bg-[#172F73]'
+              }`}
             >
               <Bookmark className="w-3.5 h-3.5" fill={savedIds.size > 0 ? 'currentColor' : 'none'} />
-              <span>قائمتي ({savedIds.size})</span>
+              <span className="hidden sm:inline">قائمتي</span>
+              <span>({savedIds.size})</span>
             </button>
           </div>
         </div>
       </header>
 
+      {/* Mobile View Switcher (List | Map | Halls) — harmonious, spacious, uncrowded */}
+      <div className="md:hidden px-3 pt-2.5 no-print">
+        <div className="grid grid-cols-3 gap-1 p-1 bg-[#EAE4D8] rounded-xl">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('search');
+              setMobilePane('list');
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 py-2 text-[13px] font-semibold rounded-lg transition-all duration-150 ${
+              activeTab === 'search' && mobilePane === 'list'
+                ? 'bg-white text-[#1A1815] shadow-sm'
+                : 'text-[#5A544C]'
+            }`}
+          >
+            <List className="w-4 h-4" />
+            <span>النتائج</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('search');
+              setMobilePane('map');
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 py-2 text-[13px] font-semibold rounded-lg transition-all duration-150 ${
+              activeTab === 'search' && mobilePane === 'map'
+                ? 'bg-white text-[#1A1815] shadow-sm'
+                : 'text-[#5A544C]'
+            }`}
+          >
+            <MapIcon className="w-4 h-4" />
+            <span>الخريطة</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('halls')}
+            className={`inline-flex items-center justify-center gap-1.5 py-2 text-[13px] font-semibold rounded-lg transition-all duration-150 ${
+              activeTab === 'halls'
+                ? 'bg-white text-[#1A1815] shadow-sm'
+                : 'text-[#5A544C]'
+            }`}
+          >
+            <Grid2x2 className="w-4 h-4" />
+            <span>الصالات</span>
+          </button>
+        </div>
+      </div>
+
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 py-4">
+      <main className="flex-1 w-full max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 pt-3 pb-24 lg:py-4">
         {activeTab === 'search' && (
-          <>
-            {/* Mobile compact pane switcher (List vs Map) */}
-            <div className="flex lg:hidden items-center gap-1 p-1 mb-3 bg-[#ECE7DC] rounded-lg">
-              <button
-                type="button"
-                onClick={() => setMobilePane('list')}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[13px] font-medium rounded-md transition-colors ${
-                  mobilePane === 'list'
-                    ? 'bg-white text-[#1A1815] shadow-sm'
-                    : 'text-[#524C44]'
-                }`}
-              >
-                <List className="w-4 h-4" />
-                <span>النتائج ({filteredResults.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobilePane('map')}
-                className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[13px] font-medium rounded-md transition-colors ${
-                  mobilePane === 'map'
-                    ? 'bg-white text-[#1A1815] shadow-sm'
-                    : 'text-[#524C44]'
-                }`}
-              >
-                <MapIcon className="w-4 h-4" />
-                <span>الخريطة {selectedPublisher ? `(${selectedPublisher.boothCode})` : ''}</span>
-              </button>
-            </div>
-
-            {/* Desktop 2-column Split Workspace (Directory | Live Interactive Map) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:h-[calc(100vh-5.5rem)]">
-              {/* Right Column (RTL Start): Search & Publisher Directory */}
-              <section
-                aria-label="البحث عن دور النشر"
-                className={`lg:col-span-5 xl:col-span-4 flex flex-col bg-white border border-[#E4DFD5] rounded-xl overflow-hidden lg:h-full ${
-                  mobilePane === 'map' ? 'hidden lg:flex' : 'flex'
-                }`}
-              >
-                {/* Search input & primary hall filter */}
-                <div className="p-3.5 border-b border-[#E4DFD5] bg-[#FAF8F4]">
-                  <div className="relative">
-                    <Search className="w-4.5 h-4.5 text-[#7A7266] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      ref={searchInputRef}
-                      type="text"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="ابحث باسم الدار، رقم الجناح (B16)، الدولة، أو التخصص..."
-                      aria-label="البحث الشامل عن دار نشر أو جناح"
-                      className="w-full h-11 pr-10 pl-9 text-[14.5px] bg-white border border-[#D9D3C7] rounded-lg text-[#1A1815] placeholder:text-[#8C8477] focus:outline-none focus:border-[#1E3A8A] focus:ring-2 focus:ring-[#1E3A8A]/15"
-                    />
-                    {query && (
-                      <button
-                        type="button"
-                        onClick={() => setQuery('')}
-                        aria-label="مسح البحث"
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8C8477] hover:text-[#1A1815] rounded"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Quick hall selector segmented bar */}
-                  <div className="mt-2.5 flex items-center gap-1 overflow-x-auto subtle-scroll pb-0.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:h-[calc(100vh-5.5rem)]">
+            {/* Right Column (RTL Start): Clean Publisher Directory */}
+            <section
+              aria-label="البحث عن دور النشر"
+              className={`lg:col-span-5 xl:col-span-4 flex flex-col bg-white border border-[#E4DFD5] rounded-2xl lg:rounded-xl overflow-hidden lg:h-full ${
+                mobilePane === 'map' ? 'hidden lg:flex' : 'flex'
+              }`}
+            >
+              {/* Compact inline search & filter bar */}
+              <div className="p-3 sm:p-3.5 border-b border-[#E4DFD5] bg-[#FAF8F4]">
+                <div className="relative">
+                  <Search className="w-4.5 h-4.5 text-[#7A7266] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="ابحث بالاسم، كود الجناح (B16)، أو الدولة..."
+                    aria-label="البحث الشامل عن دار نشر أو جناح"
+                    className="w-full h-11 pr-10 pl-9 text-[14.5px] bg-white border border-[#D9D3C7] rounded-xl text-[#1A1815] placeholder:text-[#8C8477] focus:outline-none focus:border-[#1E3A8A] focus:ring-2 focus:ring-[#1E3A8A]/15"
+                  />
+                  {query && (
                     <button
                       type="button"
-                      onClick={() => handleSelectHallFilter('all')}
-                      className={`px-2.5 py-1.5 text-[12.5px] font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
-                        selectedHall === 'all'
-                          ? 'bg-[#1E3A8A] text-white'
-                          : 'bg-white border border-[#E4DFD5] text-[#4A443C] hover:bg-[#EFECE4]'
-                      }`}
+                      onClick={() => setQuery('')}
+                      aria-label="مسح البحث"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8C8477] hover:text-[#1A1815] rounded-md"
                     >
-                      كل الصالات
+                      <X className="w-4 h-4" />
                     </button>
-                    {HALL_META.map((h) => (
-                      <button
-                        key={h.id}
-                        type="button"
-                        onClick={() => handleSelectHallFilter(h.id)}
-                        className={`px-2.5 py-1.5 text-[12.5px] font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
-                          selectedHall === h.id
-                            ? 'bg-[#1A1815] text-white'
-                            : 'bg-white border border-[#E4DFD5] text-[#4A443C] hover:bg-[#EFECE4]'
-                        }`}
-                      >
-                        صالة {h.shortLabel}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Results count + Advanced filter toggle */}
-                  <div className="mt-2.5 flex items-center justify-between gap-2 text-[12.5px] text-[#615B52]">
-                    <span className="tabular-nums">
-                      <strong className="font-semibold text-[#1A1815]">{filteredResults.length}</strong> نتيجة من أصل {PUBLISHERS.length}
-                    </span>
-
-                    <div className="flex items-center gap-2">
-                      {hasActiveFilters && (
-                        <button
-                          type="button"
-                          onClick={clearFilters}
-                          className="text-[#9A3412] hover:underline font-medium"
-                        >
-                          إعادة ضبط
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setShowFilters((v) => !v)}
-                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-md font-medium transition-colors ${
-                          showFilters || activeFilterCount > 0
-                            ? 'bg-[#EEF2FA] text-[#1E3A8A]'
-                            : 'text-[#524C44] hover:bg-[#ECE7DC]'
-                        }`}
-                      >
-                        <SlidersHorizontal className="w-3.5 h-3.5" />
-                        <span>تصفية{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Expandable secondary filters */}
-                  {showFilters && (
-                    <div className="mt-3 pt-3 border-t border-[#E4DFD5] grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[11.5px] text-[#615B52] mb-1">الجناح</label>
-                        <select
-                          value={selectedWing}
-                          onChange={(e) => setSelectedWing(e.target.value)}
-                          className="w-full h-9 px-2 text-[12.5px] bg-white border border-[#D9D3C7] rounded-lg focus:outline-none focus:border-[#1E3A8A]"
-                        >
-                          <option value="all">كل الأجنحة</option>
-                          {availableWings.map((w) => (
-                            <option key={w} value={w}>
-                              جناح {w}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11.5px] text-[#615B52] mb-1">الدولة</label>
-                        <select
-                          value={selectedCountry}
-                          onChange={(e) => setSelectedCountry(e.target.value)}
-                          className="w-full h-9 px-2 text-[12.5px] bg-white border border-[#D9D3C7] rounded-lg focus:outline-none focus:border-[#1E3A8A]"
-                        >
-                          <option value="all">كل الدول</option>
-                          <option value="مصر">مصر</option>
-                          {ALL_COUNTRIES.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11.5px] text-[#615B52] mb-1">التخصص</label>
-                        <select
-                          value={selectedSpecialty}
-                          onChange={(e) => setSelectedSpecialty(e.target.value)}
-                          className="w-full h-9 px-2 text-[12.5px] bg-white border border-[#D9D3C7] rounded-lg focus:outline-none focus:border-[#1E3A8A]"
-                        >
-                          <option value="all">كل التخصصات</option>
-                          {ALL_SPECIALTIES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11.5px] text-[#615B52] mb-1">الترتيب</label>
-                        <select
-                          value={sortMode}
-                          onChange={(e) => setSortMode(e.target.value as SortMode)}
-                          className="w-full h-9 px-2 text-[12.5px] bg-white border border-[#D9D3C7] rounded-lg focus:outline-none focus:border-[#1E3A8A]"
-                        >
-                          <option value="relevance">الأكثر مطابقة</option>
-                          <option value="booth">رقم الصالة والجناح</option>
-                          <option value="name">أبجدياً</option>
-                          <option value="area_desc">الأكبر مساحة</option>
-                        </select>
-                      </div>
-
-                      <label className="col-span-2 flex items-center gap-2 pt-1 text-[12.5px] text-[#4A443C] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={onlyShared}
-                          onChange={(e) => setOnlyShared(e.target.checked)}
-                          className="rounded border-[#C7C0B3] text-[#1E3A8A] focus:ring-[#1E3A8A]"
-                        />
-                        <span>عرض الأجنحة المشتركة فقط</span>
-                      </label>
-                    </div>
                   )}
                 </div>
 
-                {/* Scrollable results list */}
-                <div className="flex-1 overflow-y-auto subtle-scroll min-h-[300px]">
-                  {visibleResults.length > 0 ? (
-                    <>
-                      {visibleResults.map((p) => (
-                        <PublisherRow
-                          key={p.id}
-                          publisher={p}
-                          isSelected={selectedPublisher?.id === p.id}
-                          isSaved={savedIds.has(p.id)}
-                          isVisited={visitedIds.has(p.id)}
-                          onSelect={(rec) => handleSelectPublisher(rec, true)}
-                          onToggleSave={toggleSave}
-                          query={query}
-                        />
-                      ))}
+                {/* Summary count + compact filter trigger */}
+                <div className="mt-2.5 flex items-center justify-between gap-2 text-[12.5px] text-[#615B52]">
+                  <span className="tabular-nums truncate">
+                    <strong className="font-semibold text-[#1A1815]">{filteredResults.length}</strong> نتيجة
+                    {selectedHall !== 'all' && ` · صالة ${selectedHall}`}
+                    {selectedWing !== 'all' && ` · جناح ${selectedWing}`}
+                  </span>
 
-                      {filteredResults.length > displayLimit && (
-                        <div className="p-4 text-center bg-[#FAF8F4]">
-                          <button
-                            type="button"
-                            onClick={() => setDisplayLimit((prev) => prev + 180)}
-                            className="px-4 py-2 text-[13px] font-medium text-[#1E3A8A] bg-white border border-[#D9D3C7] hover:bg-[#EEF2FA] rounded-lg transition-colors tabular-nums"
-                          >
-                            عرض المزيد ({filteredResults.length - displayLimit} متبقية)
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="p-10 text-center">
-                      <p className="text-[15px] font-semibold text-[#1A1815]">
-                        لا توجد نتائج مطابقة
-                      </p>
-                      <p className="mt-1.5 text-[13px] text-[#615B52]">
-                        جرّب البحث بجزء من اسم الدار أو رقم الجناح فقط مثل A14 أو B16
-                      </p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {hasActiveFilters && (
                       <button
                         type="button"
                         onClick={clearFilters}
-                        className="mt-4 px-4 py-2 text-[13px] font-medium text-white bg-[#1E3A8A] hover:bg-[#172F73] rounded-lg transition-colors"
+                        className="text-[#9A3412] hover:underline font-medium"
                       >
-                        عرض جميع الدور
+                        مسح
                       </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowFilters((v) => !v)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-medium transition-colors ${
+                        showFilters || activeFilterCount > 0
+                          ? 'bg-[#EEF2FA] text-[#1E3A8A]'
+                          : 'bg-white border border-[#E4DFD5] text-[#524C44] hover:bg-[#ECE7DC]'
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>تصفية{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Expandable secondary filters */}
+                {showFilters && (
+                  <div className="mt-3 pt-3 border-t border-[#E4DFD5] grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11.5px] text-[#615B52] mb-1">الجناح</label>
+                      <select
+                        value={selectedWing}
+                        onChange={(e) => setSelectedWing(e.target.value)}
+                        className="w-full h-10 px-2.5 text-[13px] bg-white border border-[#D9D3C7] rounded-xl focus:outline-none focus:border-[#1E3A8A]"
+                      >
+                        <option value="all">كل الأجنحة</option>
+                        {availableWings.map((w) => (
+                          <option key={w} value={w}>
+                            جناح {w}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                  )}
-                </div>
-              </section>
 
-              {/* Left Column (RTL End): Live Interactive Hall Map + Booth Details */}
-              <section
-                aria-label="خريطة الصالة وتفاصيل الجناح"
-                className={`lg:col-span-7 xl:col-span-8 flex flex-col lg:h-full min-h-0 ${
-                  mobilePane === 'list' ? 'hidden lg:flex' : 'flex'
-                }`}
-              >
-                <div className="flex-1 min-h-[420px] lg:min-h-0">
-                  <HallMapViewer
-                    hallId={mapHallId}
-                    onChangeHall={(hId) => setMapHallId(hId)}
-                    selectedPublisher={selectedPublisher}
-                    savedInHall={savedInMapHall}
-                    onSelectPublisher={(rec) => handleSelectPublisher(rec, false)}
-                  />
-                </div>
+                    <div>
+                      <label className="block text-[11.5px] text-[#615B52] mb-1">الدولة</label>
+                      <select
+                        value={selectedCountry}
+                        onChange={(e) => setSelectedCountry(e.target.value)}
+                        className="w-full h-10 px-2.5 text-[13px] bg-white border border-[#D9D3C7] rounded-xl focus:outline-none focus:border-[#1E3A8A]"
+                      >
+                        <option value="all">كل الدول</option>
+                        <option value="مصر">مصر</option>
+                        {ALL_COUNTRIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                {selectedPublisher && (
-                  <PublisherDetailStrip
-                    publisher={selectedPublisher}
-                    sharedPartners={sharedPartners}
-                    nearbyPublishers={nearbyPublishers}
-                    isSaved={savedIds.has(selectedPublisher.id)}
-                    isVisited={visitedIds.has(selectedPublisher.id)}
-                    onToggleSave={toggleSave}
-                    onToggleVisited={toggleVisited}
-                    onCopyLocation={handleCopyLocation}
-                    onSelectPublisher={(rec) => handleSelectPublisher(rec, false)}
-                  />
+                    <div>
+                      <label className="block text-[11.5px] text-[#615B52] mb-1">التخصص</label>
+                      <select
+                        value={selectedSpecialty}
+                        onChange={(e) => setSelectedSpecialty(e.target.value)}
+                        className="w-full h-10 px-2.5 text-[13px] bg-white border border-[#D9D3C7] rounded-xl focus:outline-none focus:border-[#1E3A8A]"
+                      >
+                        <option value="all">كل التخصصات</option>
+                        {ALL_SPECIALTIES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11.5px] text-[#615B52] mb-1">الترتيب</label>
+                      <select
+                        value={sortMode}
+                        onChange={(e) => setSortMode(e.target.value as SortMode)}
+                        className="w-full h-10 px-2.5 text-[13px] bg-white border border-[#D9D3C7] rounded-xl focus:outline-none focus:border-[#1E3A8A]"
+                      >
+                        <option value="relevance">الأكثر مطابقة</option>
+                        <option value="booth">رقم الصالة والجناح</option>
+                        <option value="name">أبجدياً</option>
+                        <option value="area_desc">الأكبر مساحة</option>
+                      </select>
+                    </div>
+
+                    <label className="col-span-2 flex items-center gap-2 pt-1 text-[13px] text-[#4A443C] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={onlyShared}
+                        onChange={(e) => setOnlyShared(e.target.checked)}
+                        className="w-4 h-4 rounded border-[#C7C0B3] text-[#1E3A8A] focus:ring-[#1E3A8A]"
+                      />
+                      <span>عرض الأجنحة المشتركة فقط</span>
+                    </label>
+                  </div>
                 )}
-              </section>
-            </div>
-          </>
+              </div>
+
+              {/* Scrollable results list */}
+              <div className="flex-1 overflow-y-auto subtle-scroll min-h-[300px]">
+                {visibleResults.length > 0 ? (
+                  <>
+                    {visibleResults.map((p) => (
+                      <PublisherRow
+                        key={p.id}
+                        publisher={p}
+                        isSelected={selectedPublisher?.id === p.id}
+                        isSaved={savedIds.has(p.id)}
+                        isVisited={visitedIds.has(p.id)}
+                        onSelect={(rec) => handleSelectPublisher(rec, true)}
+                        onToggleSave={toggleSave}
+                        query={query}
+                      />
+                    ))}
+
+                    {filteredResults.length > displayLimit && (
+                      <div className="p-4 text-center bg-[#FAF8F4]">
+                        <button
+                          type="button"
+                          onClick={() => setDisplayLimit((prev) => prev + 180)}
+                          className="px-4 py-2.5 text-[13px] font-medium text-[#1E3A8A] bg-white border border-[#D9D3C7] hover:bg-[#EEF2FA] rounded-xl transition-colors tabular-nums"
+                        >
+                          عرض المزيد ({filteredResults.length - displayLimit} متبقية)
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="p-10 text-center">
+                    <p className="text-[15px] font-semibold text-[#1A1815]">
+                      لا توجد نتائج مطابقة
+                    </p>
+                    <p className="mt-1.5 text-[13px] text-[#615B52]">
+                      جرّب البحث بجزء من اسم الدار أو رقم الجناح فقط مثل A14 أو B16
+                    </p>
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="mt-4 px-4 py-2.5 text-[13px] font-medium text-white bg-[#1E3A8A] hover:bg-[#172F73] rounded-xl transition-colors"
+                    >
+                      عرض جميع الدور
+                    </button>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Left Column (RTL End): Live Interactive Hall Map + Booth Details */}
+            <section
+              aria-label="خريطة الصالة وتفاصيل الجناح"
+              className={`lg:col-span-7 xl:col-span-8 flex flex-col lg:h-full min-h-0 ${
+                mobilePane === 'list' ? 'hidden lg:flex' : 'flex'
+              }`}
+            >
+              <div className="flex-1 min-h-[58vh] lg:min-h-0">
+                <HallMapViewer
+                  hallId={mapHallId}
+                  onChangeHall={(hId) => {
+                    setMapHallId(hId);
+                    setSelectedHall(hId);
+                    setSelectedWing('all');
+                  }}
+                  selectedPublisher={selectedPublisher}
+                  savedInHall={savedInMapHall}
+                  onSelectPublisher={(rec) => handleSelectPublisher(rec, false)}
+                />
+              </div>
+
+              {selectedPublisher && (
+                <PublisherDetailStrip
+                  publisher={selectedPublisher}
+                  sharedPartners={sharedPartners}
+                  nearbyPublishers={nearbyPublishers}
+                  isSaved={savedIds.has(selectedPublisher.id)}
+                  isVisited={visitedIds.has(selectedPublisher.id)}
+                  onToggleSave={toggleSave}
+                  onToggleVisited={toggleVisited}
+                  onCopyLocation={handleCopyLocation}
+                  onSelectPublisher={(rec) => handleSelectPublisher(rec, false)}
+                />
+              )}
+            </section>
+          </div>
         )}
 
         {activeTab === 'halls' && (
@@ -731,12 +748,37 @@ export default function App() {
         )}
       </main>
 
-      {/* Subtle Toast Notification (never uses window.alert) */}
+      {/* Floating Search Icon Button (FAB) */}
+      <button
+        type="button"
+        onClick={() => setIsQuickSearchOpen(true)}
+        aria-label="فتح البحث السريع"
+        title="بحث سريع (اضغط /)"
+        className="fixed bottom-5 left-5 z-40 inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#1E3A8A] hover:bg-[#172F73] active:scale-95 text-white shadow-[0_10px_28px_rgba(30,58,138,0.38)] ring-2 ring-white transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#1E3A8A]/40 no-print"
+      >
+        <Search className="w-6 h-6" />
+      </button>
+
+      {/* Quick Search Floating Bottom Sheet / Modal */}
+      <QuickSearchModal
+        open={isQuickSearchOpen}
+        onClose={() => setIsQuickSearchOpen(false)}
+        query={query}
+        onQueryChange={setQuery}
+        selectedHall={selectedHall}
+        onHallChange={(hall) => {
+          handleSelectHallFilter(hall);
+          if (activeTab !== 'search') setActiveTab('search');
+        }}
+        onPickPublisher={(p) => handleSelectPublisher(p, true)}
+      />
+
+      {/* Subtle Toast Notification */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg bg-[#1A1815] text-white text-[13px] font-medium shadow-lg no-print"
+          className="fixed bottom-22 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[#1A1815] text-white text-[13px] font-medium shadow-lg no-print whitespace-nowrap"
         >
           {toast}
         </div>

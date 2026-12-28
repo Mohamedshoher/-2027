@@ -29,9 +29,9 @@ export const PublisherDetailStrip: React.FC<PublisherDetailStripProps> = ({
 
   return (
     <div className="mt-3 bg-white border border-[#E4DFD5] rounded-xl p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-[#615B52]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[#615B52]">
             <span className="font-semibold" style={{ color: hall?.accent }}>
               {hall?.label}
             </span>
@@ -60,42 +60,43 @@ export const PublisherDetailStrip: React.FC<PublisherDetailStripProps> = ({
             )}
           </div>
 
-          <h2 className="mt-1.5 text-[18px] font-bold text-[#1A1815] leading-snug">
+          <h2 className="mt-1.5 text-[17px] sm:text-[18px] font-bold text-[#1A1815] leading-snug">
             {publisher.name}
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="grid grid-cols-3 sm:flex items-center gap-2 shrink-0 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => onCopyLocation(publisher)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-medium text-[#1A1815] bg-[#FAF8F4] border border-[#DDD7CB] hover:bg-[#EFECE4] rounded-lg whitespace-nowrap transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-0 sm:py-2 text-[12.5px] font-medium text-[#1A1815] bg-[#FAF8F4] border border-[#DDD7CB] hover:bg-[#EFECE4] rounded-xl sm:rounded-lg whitespace-nowrap transition-colors"
           >
-            <Copy className="w-3.5 h-3.5" />
-            <span>نسخ الموقع</span>
+            <Copy className="w-3.5 h-3.5 shrink-0" />
+            <span>نسخ</span>
+            <span className="hidden sm:inline">الموقع</span>
           </button>
           <button
             type="button"
             onClick={() => onToggleVisited(publisher.id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-medium rounded-lg border whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] sm:min-h-0 sm:py-2 text-[12.5px] font-medium rounded-xl sm:rounded-lg border whitespace-nowrap transition-colors ${
               isVisited
                 ? 'bg-[#14532D] border-[#14532D] text-white'
                 : 'bg-[#FAF8F4] border-[#DDD7CB] text-[#1A1815] hover:bg-[#EFECE4]'
             }`}
           >
-            <Check className="w-3.5 h-3.5" />
-            <span>{isVisited ? 'تمت الزيارة' : 'زرتها'}</span>
+            <Check className="w-3.5 h-3.5 shrink-0" />
+            <span>{isVisited ? 'تمت' : 'زرتها'}</span>
           </button>
           <button
             type="button"
             onClick={() => onToggleSave(publisher.id)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-[12.5px] font-medium rounded-lg whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[42px] sm:min-h-0 sm:py-2 text-[12.5px] font-medium rounded-xl sm:rounded-lg whitespace-nowrap transition-colors ${
               isSaved
                 ? 'bg-[#1E3A8A] text-white hover:bg-[#172F73]'
                 : 'bg-[#1A1815] text-white hover:bg-[#312D28]'
             }`}
           >
-            <Bookmark className="w-3.5 h-3.5" fill={isSaved ? 'currentColor' : 'none'} />
+            <Bookmark className="w-3.5 h-3.5 shrink-0" fill={isSaved ? 'currentColor' : 'none'} />
             <span>{isSaved ? 'محفوظة' : 'احفظ'}</span>
           </button>
         </div>

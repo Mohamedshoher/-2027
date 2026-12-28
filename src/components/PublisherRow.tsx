@@ -101,7 +101,7 @@ export const PublisherRow: React.FC<PublisherRowProps> = ({
           onClick={(e) => onToggleSave(publisher.id, e)}
           aria-label={isSaved ? 'إزالة من قائمة زيارتي' : 'إضافة إلى قائمة زيارتي'}
           title={isSaved ? 'إزالة من قائمة زيارتي' : 'إضافة إلى قائمة زيارتي'}
-          className={`inline-flex items-center justify-center w-9 h-9 rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] ${
+          className={`inline-flex items-center justify-center w-10 h-10 sm:w-9 sm:h-9 rounded-xl sm:rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] ${
             isSaved
               ? 'text-[#1E3A8A] bg-[#1E3A8A]/10 hover:bg-[#1E3A8A]/15'
               : 'text-[#8C8477] hover:text-[#1A1815] hover:bg-[#EFECE4]'

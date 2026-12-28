@@ -139,28 +139,22 @@ export const HallMapViewer: React.FC<HallMapViewerProps> = ({
   return (
     <div className="flex flex-col h-full bg-white border border-[#E4DFD5] rounded-xl overflow-hidden">
       {/* Top map toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[#E4DFD5] bg-[#FAF8F4]">
-        <div className="flex items-center gap-1 overflow-x-auto subtle-scroll py-0.5">
-          {HALL_META.map((h) => {
-            const active = h.id === hallId;
-            return (
-              <button
-                key={h.id}
-                type="button"
-                onClick={() => onChangeHall(h.id)}
-                className={`px-2.5 py-1.5 text-[12.5px] font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A] ${
-                  active
-                    ? 'bg-[#1A1815] text-white'
-                    : 'text-[#524C44] hover:bg-[#ECE7DC] hover:text-[#1A1815]'
-                }`}
-              >
-                صالة {h.shortLabel}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[#E4DFD5] bg-[#FAF8F4]">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="relative shrink-0">
+            <select
+              value={hallId}
+              onChange={(e) => onChangeHall(Number(e.target.value))}
+              aria-label="تغيير خريطة الصالة"
+              className="h-9 pl-7 pr-3 text-[13px] font-semibold bg-white border border-[#D9D3C7] rounded-lg text-[#1A1815] focus:outline-none focus:border-[#1E3A8A] cursor-pointer"
+            >
+              {HALL_META.map((h) => (
+                <option key={h.id} value={h.id}>
+                  خريطة {h.label} ({h.wings.join(' - ')})
+                </option>
+              ))}
+            </select>
+          </div>
           {selectedInThisHall && (
             <button
               type="button"
@@ -168,12 +162,15 @@ export const HallMapViewer: React.FC<HallMapViewerProps> = ({
                 selectedInThisHall.coords && centerOnCoords(selectedInThisHall.coords, 2.6)
               }
               title="التركيز على الجناح المحدد"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium text-[#1E3A8A] bg-[#EEF2FA] hover:bg-[#E1E8F7] rounded-lg whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 h-9 text-[12px] font-medium text-[#1E3A8A] bg-[#EEF2FA] hover:bg-[#E1E8F7] rounded-lg whitespace-nowrap shrink-0 transition-colors"
             >
               <Crosshair className="w-3.5 h-3.5" />
-              <span>{selectedInThisHall.boothCode}</span>
+              <span className="font-mono" dir="ltr">{selectedInThisHall.boothCode}</span>
             </button>
           )}
+        </div>
+
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           <button
             type="button"
             onClick={() => handleZoom(-0.4)}
@@ -184,7 +181,7 @@ export const HallMapViewer: React.FC<HallMapViewerProps> = ({
           >
             <Minus className="w-4 h-4" />
           </button>
-          <span className="min-w-[38px] text-center font-mono text-[11.5px] text-[#615B52] tabular-nums" dir="ltr">
+          <span className="hidden sm:inline-block min-w-[38px] text-center font-mono text-[11.5px] text-[#615B52] tabular-nums" dir="ltr">
             {Math.round(scale * 100)}%
           </span>
           <button
@@ -334,18 +331,18 @@ export const HallMapViewer: React.FC<HallMapViewerProps> = ({
       </div>
 
       {/* Quiet map footer caption */}
-      <div className="flex items-center justify-between gap-3 px-3.5 py-2 border-t border-[#E4DFD5] bg-[#FAF8F4] text-[12px] text-[#615B52]">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-[#E4DFD5] bg-[#FAF8F4] text-[12px] text-[#615B52]">
         <div className="flex items-center gap-2 min-w-0 truncate">
-          <span className="font-medium text-[#1A1815]">{hall.label}</span>
-          <span aria-hidden="true" className="text-[#C7C0B3]">·</span>
-          <span className="truncate">{hall.description}</span>
+          <span className="font-semibold text-[#1A1815] shrink-0">{hall.label}</span>
+          <span aria-hidden="true" className="hidden sm:inline text-[#C7C0B3]">·</span>
+          <span className="hidden sm:inline truncate">{hall.description}</span>
         </div>
-        <div className="flex items-center gap-3 shrink-0 tabular-nums">
+        <div className="flex items-center gap-2 shrink-0 tabular-nums">
           <span>الأجنحة: <span className="font-mono text-[#1A1815]" dir="ltr">{hall.wings.join(' · ')}</span></span>
           {uniqueSavedPins.length > 0 && (
             <>
               <span aria-hidden="true" className="text-[#C7C0B3]">·</span>
-              <span className="text-[#14532D] font-medium">{uniqueSavedPins.length} محفوظة هنا</span>
+              <span className="text-[#14532D] font-medium">{uniqueSavedPins.length} محفوظة</span>
             </>
           )}
         </div>

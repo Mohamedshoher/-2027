@@ -1,0 +1,6 @@
+{
+  "name": "دليل معرض القاهرة الدولي للكتاب 2027",
+  "description": "بحث شامل وفوري في جميع صالات وأجنحة معرض القاهرة الدولي للكتاب 2027 مع خرائط تفاعلية وتحديد موقع كل دار نشر بدقة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
